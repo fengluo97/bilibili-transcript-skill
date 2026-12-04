@@ -1,6 +1,8 @@
-# B站文稿采集（bilibili-transcript）
+# B站文稿采集（bilibili-transcript-skill）
 
-一个可安装到 Codex 的 skill，也可以直接作为 Python 命令行工具使用。优先提取可访问的 B 站字幕；没有可用字幕时准备音轨，并按需使用本地 SenseVoice 模型转写。支持批量、分 P、来源追溯和断点恢复。
+一个面向不同智能体的通用 skill：通过 `SKILL.md` 提供任务流程，通过独立 Python 脚本完成采集和转写。任何能够读取 Markdown、访问文件并执行 Python 命令的智能体都可以使用；也可以直接在终端运行，不依赖 Codex、特定模型或智能体 SDK。
+
+优先提取可访问的 B 站字幕；没有可用字幕时准备音轨，并按需使用本地 SenseVoice 模型转写。支持批量、分 P、来源追溯和断点恢复。
 
 仓库只包含技能说明、源码、离线测试和依赖清单，不附带登录凭据、真实采集记录、媒体文件或模型。
 
@@ -24,17 +26,39 @@
 
 本地识别参考后端使用 CPU，无需 GPU。模型约 240 MB，下载器校验预置的文件大小和 SHA256。平台接口、登录状态和网络条件可能影响采集结果。
 
-## 安装为 Codex skill
+## 在不同智能体中使用
 
-将整个 `bilibili-transcript` 文件夹放到 Codex 的 `skills` 目录。默认位置为 `~/.codex/skills/bilibili-transcript`；设置了 `CODEX_HOME` 时使用该目录下的 `skills/bilibili-transcript`。
+克隆仓库，或下载并解压完整目录：
 
-在对话中调用：
-
-```text
-使用 $bilibili-transcript 采集这些 B 站视频的文稿，保留来源和时间戳。
+```shell
+git clone https://github.com/fengluo97/bilibili-transcript-skill.git
 ```
 
-技能入口见 [SKILL.md](SKILL.md)。直接运行命令行工具时不需要安装到 Codex。
+保留 `SKILL.md`、`scripts/` 和 `references/` 的相对目录结构。不同宿主的安装位置、技能发现和调用语法可能不同：
+
+- **支持 `SKILL.md` 技能加载的宿主**：将整个 `bilibili-transcript-skill` 目录放入该宿主的技能目录，按其技能机制加载。
+- **能读文件和执行命令的其他智能体**：让智能体先读取仓库中的 `SKILL.md`，再依照其中的相对路径调用脚本，无需专用插件。
+- **直接使用命令行**：按照下文执行脚本，无需安装智能体。
+
+通用提示示例：
+
+```text
+请读取 bilibili-transcript-skill/SKILL.md，按其中的流程采集这些 B 站视频的文稿，保留来源和时间戳。
+```
+
+运行仍需要下文列出的 Python、网络及相应依赖；只提供聊天且不能读文件或执行命令的环境，需要宿主补充工具。跨智能体使用不代表已经逐一验证所有智能体产品。
+
+### Codex 安装示例（可选）
+
+Codex 是一种可用的宿主。将整个目录放到 `~/.codex/skills/bilibili-transcript-skill`；设置了 `CODEX_HOME` 时使用该根目录下的 `skills/bilibili-transcript-skill`。
+
+可在支持该语法的宿主中调用：
+
+```text
+使用 $bilibili-transcript-skill 采集这些 B 站视频的文稿，保留来源和时间戳。
+```
+
+`agents/openai.yaml` 只提供 OpenAI 宿主使用的可选界面元数据，其他宿主可以忽略。核心入口 [SKILL.md](SKILL.md)、参考文档与 Python 脚本不依赖此文件。
 
 ## 命令行使用
 
@@ -71,7 +95,17 @@ python3 -m venv .venv
 .venv/bin/python scripts/transcribe_sensevoice.py --root "output"
 ```
 
-模型默认保存在 `~/.codex/cache/bilibili-transcript/models/sensevoice`，设置了 `CODEX_HOME` 时使用对应根目录。也可以用 `prepare_model.py --out "模型目录"` 和 `transcribe_sensevoice.py --model-dir "模型目录"` 指定其他位置。
+模型默认保存在操作系统的用户缓存目录，不依赖 `CODEX_HOME`：
+
+| 平台 | 默认模型目录 |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%/bilibili-transcript-skill/models/sensevoice` |
+| macOS | `~/Library/Caches/bilibili-transcript-skill/models/sensevoice` |
+| Linux / 其他平台 | `${XDG_CACHE_HOME:-~/.cache}/bilibili-transcript-skill/models/sensevoice` |
+
+Windows 未设置 `LOCALAPPDATA` 时使用 `~/AppData/Local` 作为缓存根目录。设置 `BILIBILI_TRANSCRIPT_CACHE_DIR` 可覆盖技能缓存目录，模型放在其 `models/sensevoice` 子目录。也可以用 `prepare_model.py --out "模型目录"` 和 `transcribe_sensevoice.py --model-dir "模型目录"` 显式指定模型位置。
+
+旧版模型可用 `prepare_model.py --from-dir "旧模型目录"` 导入新位置，或用 `--model-dir` 直接复用，不会自动移动或删除原缓存。
 
 参考后端默认使用连续的 30 秒识别窗口，时间标记属于窗口级，不能当作逐句或逐词对齐。更多设置见 [本地识别与依赖](references/local-asr.md)。
 
@@ -133,7 +167,7 @@ SKILL.md
 README.md
 LICENSE
 .gitignore
-agents/openai.yaml
+agents/openai.yaml            # 可选的 OpenAI 宿主界面配置
 references/data-contract.md
 references/local-asr.md
 scripts/bilibili_text.py
@@ -143,4 +177,4 @@ scripts/requirements-asr.txt
 scripts/test_bilibili_text.py
 ```
 
-本项目采用 [MIT License](LICENSE)。版权署名使用 `bilibili-transcript contributors`，不包含个人姓名或联系方式。
+本项目采用 [MIT License](LICENSE)。版权署名使用 `bilibili-transcript-skill contributors`。

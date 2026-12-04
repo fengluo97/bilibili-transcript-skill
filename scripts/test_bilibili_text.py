@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import bilibili_text as b
+import transcribe_sensevoice as asr
 
 
 class CollectionTests(unittest.TestCase):
@@ -122,6 +123,31 @@ class CollectionTests(unittest.TestCase):
             self.assertIn("Cookie", b.headers("https://api.bilibili.com/x/player/v2"))
             self.assertNotIn("Cookie", b.headers("https://upos.bilivideo.com/file"))
             self.assertNotIn("Cookie", b.headers("https://notbilibili.com/file"))
+
+
+class ModelCacheTests(unittest.TestCase):
+    def test_explicit_cache_overrides_host_and_os_settings(self):
+        cache = Path("custom-cache")
+        with patch.dict("os.environ", {"BILIBILI_TRANSCRIPT_CACHE_DIR": str(cache), "CODEX_HOME": "unused-agent-home", "LOCALAPPDATA": "unused-os-cache", "XDG_CACHE_HOME": "unused-xdg-cache"}, clear=True):
+            self.assertEqual(asr.default_model_dir(), cache / "models" / "sensevoice")
+
+    def test_platform_cache_locations_ignore_agent_home(self):
+        home = Path("synthetic-home")
+        cases = [
+            ("win32", {"LOCALAPPDATA": "os-cache"}, Path("os-cache")),
+            ("darwin", {}, home / "Library" / "Caches"),
+            ("linux", {"XDG_CACHE_HOME": "xdg-cache"}, Path("xdg-cache")),
+        ]
+        for platform, environment, base in cases:
+            with self.subTest(platform=platform), patch.object(asr.sys, "platform", platform), patch.object(asr.Path, "home", return_value=home), patch.dict("os.environ", {"CODEX_HOME": "unused-agent-home", **environment}, clear=True):
+                self.assertEqual(asr.default_model_dir(), base / "bilibili-transcript-skill" / "models" / "sensevoice")
+
+    def test_missing_or_empty_cache_settings_use_home_fallback(self):
+        home = Path("synthetic-home")
+        for platform, base in [("win32", home / "AppData" / "Local"), ("linux", home / ".cache")]:
+            for environment in [{}, {"BILIBILI_TRANSCRIPT_CACHE_DIR": "", "LOCALAPPDATA": "", "XDG_CACHE_HOME": ""}]:
+                with self.subTest(platform=platform, environment=environment), patch.object(asr.sys, "platform", platform), patch.object(asr.Path, "home", return_value=home), patch.dict("os.environ", environment, clear=True):
+                    self.assertEqual(asr.default_model_dir(), base / "bilibili-transcript-skill" / "models" / "sensevoice")
 
 
 if __name__ == "__main__":

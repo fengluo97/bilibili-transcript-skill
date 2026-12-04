@@ -11,7 +11,18 @@ from bilibili_text import atomic_json, fingerprint, read_json, read_jsonl, save_
 
 
 def default_model_dir():
-    return Path(os.environ.get("CODEX_HOME") or str(Path.home() / ".codex")) / "cache" / "bilibili-transcript" / "models" / "sensevoice"
+    override = os.environ.get("BILIBILI_TRANSCRIPT_CACHE_DIR")
+    if override:
+        cache = Path(override).expanduser()
+    else:
+        if sys.platform == "win32":
+            base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        elif sys.platform == "darwin":
+            base = Path.home() / "Library" / "Caches"
+        else:
+            base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+        cache = base / "bilibili-transcript-skill"
+    return cache / "models" / "sensevoice"
 
 
 def run_part(folder, recognizer, model_info, args, sf):

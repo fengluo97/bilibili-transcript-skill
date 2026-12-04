@@ -4,7 +4,7 @@
 
 ## 环境
 
-采集与核验脚本用Python标准库。音轨下载后需要PATH中可用的`ffmpeg`、`ffprobe`。SenseVoice参考后端需`requirements-asr.txt`中的Python包，可放在独立虚拟环境，例如`~/.codex/cache/bilibili-transcript/.venv`，实际有`CODEX_HOME`时使用对应根目录。
+采集与核验脚本用Python标准库。音轨下载后需要PATH中可用的`ffmpeg`、`ffprobe`。SenseVoice参考后端需`requirements-asr.txt`中的Python包，可放在任务环境的独立虚拟环境中，例如`.venv`。脚本不要求安装任何智能体产品或SDK。
 
 ```text
 uv venv "缓存目录/.venv"
@@ -15,7 +15,14 @@ uv pip install --python "虚拟环境的python路径" -r scripts/requirements-as
 
 ## 模型
 
-`prepare_model.py`默认将模型放在`CODEX_HOME/cache/bilibili-transcript/models/sensevoice`，未设置`CODEX_HOME`时为`~/.codex/cache/bilibili-transcript/models/sensevoice`。
+模型缓存不依赖智能体的安装目录。`prepare_model.py`与`transcribe_sensevoice.py`共用以下默认规则：
+
+- 设置`BILIBILI_TRANSCRIPT_CACHE_DIR`时，模型位于该目录下的`models/sensevoice`。
+- Windows：`%LOCALAPPDATA%/bilibili-transcript-skill/models/sensevoice`；未设置`LOCALAPPDATA`时使用`~/AppData/Local`作为缓存根目录。
+- macOS：`~/Library/Caches/bilibili-transcript-skill/models/sensevoice`。
+- Linux及其他平台：`${XDG_CACHE_HOME:-~/.cache}/bilibili-transcript-skill/models/sensevoice`。
+
+命令行参数`prepare_model.py --out`及`transcribe_sensevoice.py --model-dir`可分别覆盖模型目录。旧版保存在`.codex`下的模型可用`--from-dir`导入，或用`--model-dir`继续使用原目录；不会自动移动或删除旧缓存。
 
 ```text
 python scripts/prepare_model.py

@@ -1,4 +1,4 @@
 interface:
   display_name: "B站文稿采集"
   short_description: "采集单个或批量B站字幕，无字幕时获取音频并本地识别，保留时间戳与来源"
-  default_prompt: "使用 $bilibili-transcript 采集这些B站视频的文稿数据，保留来源和时间戳，并按我的需求交付。"
+  default_prompt: "使用 $bilibili-transcript-skill 采集这些B站视频的文稿数据，保留来源和时间戳，并按我的需求交付。"
