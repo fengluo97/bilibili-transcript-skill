@@ -48,6 +48,72 @@ git clone https://github.com/fengluo97/bilibili-transcript-skill.git
 
 运行仍需要下文列出的 Python、网络及相应依赖；只提供聊天且不能读文件或执行命令的环境，需要宿主补充工具。跨智能体使用不代表已经逐一验证所有智能体产品。
 
+### Claude Code 安装和使用
+
+可按使用范围选择安装位置，目录规则见 [Claude Code 官方技能文档](https://code.claude.com/docs/en/skills#choose-where-skills-load)。
+
+| 范围 | 技能目录 |
+| --- | --- |
+| 当前项目 | `.claude/skills/bilibili-transcript-skill/` |
+| 当前用户的所有本地项目 | `~/.claude/skills/bilibili-transcript-skill/` |
+
+在目标项目根目录的终端执行，安装到当前项目：
+
+```shell
+git clone https://github.com/fengluo97/bilibili-transcript-skill.git .claude/skills/bilibili-transcript-skill
+```
+
+也可以选择用户级安装，下面的 `$HOME` 表示当前用户主目录，可用于 macOS / Linux shell 和 Windows PowerShell：
+
+```shell
+git clone https://github.com/fengluo97/bilibili-transcript-skill.git "$HOME/.claude/skills/bilibili-transcript-skill"
+```
+
+安装后在目标项目中启动 Claude Code，在对话中输入 `/`，找到并选择 `bilibili-transcript-skill`，再提供视频链接。例如：
+
+```text
+/bilibili-transcript-skill 请采集这些 B 站视频的文稿：视频URL或BV号。保留所有分 P、时间戳和来源，输出到当前项目的 output 目录。
+```
+
+也可以直接说“使用 bilibili-transcript-skill 采集这个 B 站视频”，让 Claude 按任务匹配技能。若未发现技能，检查安装目录下是否直接存在 `SKILL.md`，并在新会话中重试。调用方式见 [Claude Code 官方技能文档](https://code.claude.com/docs/en/skills)。
+
+### Cursor 安装和使用
+
+在支持 Agent Skills 的 Cursor 版本中，可使用以下目录；目录与手动调用方式见 [Cursor 官方技能文档](https://cursor.com/docs/context/skills)。
+
+| 范围 | 技能目录 |
+| --- | --- |
+| 当前项目 | `.cursor/skills/bilibili-transcript-skill/` |
+| 当前用户的所有本地项目 | `~/.cursor/skills/bilibili-transcript-skill/` |
+
+在 Cursor 打开的目标项目根目录的终端执行，安装到当前项目：
+
+```shell
+git clone https://github.com/fengluo97/bilibili-transcript-skill.git .cursor/skills/bilibili-transcript-skill
+```
+
+或选择用户级安装：
+
+```shell
+git clone https://github.com/fengluo97/bilibili-transcript-skill.git "$HOME/.cursor/skills/bilibili-transcript-skill"
+```
+
+在 **Agent** 聊天中输入 `/`，搜索并选中 `bilibili-transcript-skill`，然后发送需求：
+
+```text
+请采集这个 B 站视频的文稿：视频URL或BV号。优先读取字幕，无可用字幕时准备音频并本地转写。输出到当前项目的 output 目录，并说明完成状态和时间精度。
+```
+
+也可以在 Agent 聊天中直接点名技能。若版本未提供技能菜单，可使用通用方式：让 Agent 读取 `.cursor/skills/bilibili-transcript-skill/SKILL.md` 并依照流程执行；这需要 Agent 有文件读取和终端执行能力。
+
+### 安装后的共同约定
+
+- 同一宿主选择项目级或用户级安装即可，避免重复安装同名技能。已有目标目录时不要重复克隆；更新时在该技能目录运行 `git pull --ff-only`，保留并先处理自己的本地修改。
+- 下载 ZIP 安装时，将完整的 `bilibili-transcript-skill` 文件夹放入对应 `skills` 目录，确保没有多套一层同名目录。
+- 示例中的 `视频URL或BV号` 需要替换成实际输入；技能命令在智能体聊天中使用，`git clone` 等命令在终端使用。
+- 输出目录选择当前任务或项目中的位置，不写回技能安装目录。宿主的终端权限和执行环境仍然生效；Python、FFmpeg 与可选 ASR 依赖需要在实际执行脚本的环境中可用。
+- 本节根据官方文档提供接入示例，尚未在 Claude Code、Cursor 客户端逐一完成端到端采集测试。
+
 ### Codex 安装示例（可选）
 
 Codex 是一种可用的宿主。将整个目录放到 `~/.codex/skills/bilibili-transcript-skill`；设置了 `CODEX_HOME` 时使用该根目录下的 `skills/bilibili-transcript-skill`。
